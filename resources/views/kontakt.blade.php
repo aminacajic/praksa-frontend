@@ -1,18 +1,9 @@
-<!DOCTYPE html>
-<html lang="hr">
+@extends('layouts.glavni')
 
-<head>
-    <meta charset="UTF-8">
-    <title>{{ $naslov }}</title>
-</head>
-
-<body>
-    <nav>
-        <a href="/">Početna</a> | <a href="/o-nama">O nama</a> | <a href="/kontakt">Kontakt</a>
-    </nav>
-    <hr>
-    <h1>Kontakt</h1>
-    <p>Možete nas kontaktirati putem emaila: info@bhsport.ba</p>
-</body>
-
-</html>
+@section('sadrzaj')
+<h1>{{ $naslov }}</h1>
+<p>Ukoliko imate bilo kakvih pitanja, pišite nam na službeni email:</p>
+<ul>
+    <li><strong>Email:</strong> {{ $email }}</li>
+</ul>
+@endsection
