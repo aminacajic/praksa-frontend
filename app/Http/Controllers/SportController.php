@@ -134,7 +134,6 @@ class SportController extends Controller
 
     public function store(Request $request)
     {
-        // 1. Validacija naziva (kao tvoj trim i provera praznog stringa)
         $naziv = trim($request->input('naziv', ''));
         $opis = trim($request->input('opis', ''));
         $savez = trim($request->input('savez', ''));
@@ -144,7 +143,6 @@ class SportController extends Controller
             return response()->json(["poruka" => "Naziv sporta je obavezan!"], 400);
         }
 
-        // 2. Putanja za slike (Laravel public direktorijum)
         $dirSlike = public_path('images/');
         if (!is_dir($dirSlike)) {
             mkdir($dirSlike, 0777, true);
@@ -152,7 +150,6 @@ class SportController extends Controller
 
         $putanjaGlavne = "./images/placeholder.png";
 
-        // Provera i upload glavne slike
         if ($request->hasFile('slika') && $request->file('slika')->isValid()) {
             $fajl = $request->file('slika');
             $ext = strtolower($fajl->getClientOriginalExtension());
@@ -161,19 +158,15 @@ class SportController extends Controller
             $putanjaGlavne = "./images/" . $novoIme;
         }
 
-        // 3. Pokretanje transakcije nad bazom (identično kao tvoj beginTransaction)
         DB::beginTransaction();
         try {
-            // Upis u tabelu `sportovi`
             DB::insert(
                 "INSERT INTO sportovi (naziv, opis, savez, slika) VALUES (?, ?, ?, ?)",
                 [$naziv, $opis, $savez, $putanjaGlavne]
             );
 
-            // Uzimamo ID tek kreiranog sporta
             $sportId = DB::getPdo()->lastInsertId();
 
-            // Provera i upload višestrukih slika za galeriju
             if ($request->hasFile('galerija')) {
                 $fajlovi = $request->file('galerija');
                 $red = 1;
@@ -190,18 +183,15 @@ class SportController extends Controller
                 }
             }
 
-            // Upis pozicija ako ih ima
             if (!empty($pozicije)) {
                 foreach ($pozicije as $poz) {
                     $poz = trim($poz);
                     if ($poz !== "") {
-                        // Koristimo INSERT IGNORE baš kao u tvom kodu
                         DB::insert("INSERT IGNORE INTO pozicije (sport_id, naziv) VALUES (?, ?)", [$sportId, $poz]);
                     }
                 }
             }
 
-            // Ako je sve prošlo ok, sačuvaj u bazu
             DB::commit();
 
             return response()->json([
@@ -209,9 +199,153 @@ class SportController extends Controller
                 "id"     => (int)$sportId,
             ], 200, [], JSON_UNESCAPED_UNICODE);
         } catch (\Exception $e) {
-            // Ako nešto pukne, poništi sve izmene u bazi
             DB::rollBack();
             return response()->json(["poruka" => "Greška pri upisivanju: " . $e->getMessage()], 500);
         }
+    }
+
+    public function storeSportista(Request $request)
+    {
+        $sportId = (int) $request->input('sportId', 0);
+        $ime     = trim($request->input('ime', ''));
+        $uloga   = trim($request->input('uloga', ''));
+        $info    = trim($request->input('info', ''));
+
+        if ($sportId <= 0 || $ime === "" || $uloga === "") {
+            return response()->json(["poruka" => "sportId, ime i uloga su obavezni!"], 400);
+        }
+
+        $sport = DB::select("SELECT id FROM sportovi WHERE id = ?", [$sportId]);
+        if (empty($sport)) {
+            return response()->json(["poruka" => "Sport sa ID-em $sportId nije pronađen."], 404);
+        }
+
+        $dirSlike = public_path('images/');
+        $putanjaSlika = "./images/placeholder.png";
+
+        if ($request->hasFile('slika') && $request->file('slika')->isValid()) {
+            $fajl = $request->file('slika');
+            $ext = strtolower($fajl->getClientOriginalExtension());
+            $novoIme = time() . "_" . bin2hex(random_bytes(4)) . "." . $ext;
+            $fajl->move($dirSlike, $novoIme);
+            $putanjaSlika = "./images/" . $novoIme;
+        }
+
+        DB::insert(
+            "INSERT INTO sportisti (sport_id, ime, uloga, info, slika) VALUES (?, ?, ?, ?, ?)",
+            [$sportId, $ime, $uloga, $info, $putanjaSlika]
+        );
+        $noviId = DB::getPdo()->lastInsertId();
+
+        DB::insert("INSERT IGNORE INTO pozicije (sport_id, naziv) VALUES (?, ?)", [$sportId, $uloga]);
+
+        return response()->json(["poruka" => "Sportista uspješno dodan!", "id" => (int)$noviId], 200, [], JSON_UNESCAPED_UNICODE);
+    }
+
+    public function destroySportista(int $id)
+    {
+        $obrisano = DB::delete("DELETE FROM sportisti WHERE id = ?", [$id]);
+
+        if ($obrisano) {
+            return response()->json(["poruka" => "Sportista uspješno obrisan!"], 200, [], JSON_UNESCAPED_UNICODE);
+        } else {
+            return response()->json(["poruka" => "Sportista sa tim ID-em nije pronađen."], 404, [], JSON_UNESCAPED_UNICODE);
+        }
+    }
+
+    public function update(Request $request, int $id)
+    {
+        $naziv    = trim($request->input('naziv', ''));
+        $opis     = trim($request->input('opis', ''));
+        $savez    = trim($request->input('savez', ''));
+        $pozicije = json_decode($request->input('pozicije', '[]'), true);
+
+        if ($naziv === "") {
+            return response()->json(["poruka" => "Naziv je obavezan."], 400);
+        }
+
+        $sport = DB::select("SELECT slika FROM sportovi WHERE id = ?", [$id]);
+        if (empty($sport)) {
+            return response()->json(["poruka" => "Sport nije pronađen."], 404);
+        }
+
+        $putanjaGl = $sport[0]->slika;
+        $dirSlike  = public_path('images/');
+
+        if ($request->hasFile('slika') && $request->file('slika')->isValid()) {
+            $fajl = $request->file('slika');
+            $ext = strtolower($fajl->getClientOriginalExtension());
+            $novoIme = "sport_" . time() . "." . $ext;
+            $fajl->move($dirSlike, $novoIme);
+            $putanjaGl = "./images/" . $novoIme;
+        }
+
+        DB::beginTransaction();
+        try {
+            DB::update("UPDATE sportovi SET naziv=?, opis=?, savez=?, slika=? WHERE id=?", [$naziv, $opis, $savez, $putanjaGl, $id]);
+
+            if ($request->hasFile('galerija')) {
+                $fajlovi = $request->file('galerija');
+                $maxRed = DB::table('galerija')->where('sport_id', $id)->max('redoslijed') ?? 0;
+
+                foreach ($fajlovi as $fajl) {
+                    if (!$fajl->isValid()) continue;
+                    $ext = strtolower($fajl->getClientOriginalExtension());
+                    $novoIme = "gal_" . time() . "_" . bin2hex(random_bytes(2)) . "." . $ext;
+                    $fajl->move($dirSlike, $novoIme);
+
+                    DB::insert("INSERT INTO galerija (sport_id, slika, redoslijed) VALUES (?, ?, ?)", [$id, "./images/" . $novoIme, ++$maxRed]);
+                }
+            }
+
+            DB::delete("DELETE FROM pozicije WHERE sport_id=?", [$id]);
+            if (!empty($pozicije)) {
+                foreach ($pozicije as $poz) {
+                    $poz = trim($poz);
+                    if ($poz !== "") {
+                        DB::insert("INSERT IGNORE INTO pozicije (sport_id, naziv) VALUES (?, ?)", [$id, $poz]);
+                    }
+                }
+            }
+
+            DB::commit();
+            return response()->json(["poruka" => "Izmjene na sportu uspješno sačuvane!"], 200, [], JSON_UNESCAPED_UNICODE);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return response()->json(["poruka" => "Greška: " . $e->getMessage()], 500);
+        }
+    }
+
+    public function updateSportista(Request $request, int $id)
+    {
+        $sportId   = (int) $request->input('sportId', 0);
+        $novoIme   = trim($request->input('ime', ''));
+        $novaUloga = trim($request->input('uloga', ''));
+        $noviInfo  = trim($request->input('info', ''));
+
+        if ($sportId <= 0 || $novoIme === "" || $novaUloga === "") {
+            return response()->json(["poruka" => "sportId, ime i uloga su obavezni!"], 400);
+        }
+
+        $sportista = DB::select("SELECT slika FROM sportisti WHERE id = ? AND sport_id = ?", [$id, $sportId]);
+        if (empty($sportista)) {
+            return response()->json(["poruka" => "Sportista nije pronađen u ovom sportu."], 404);
+        }
+
+        $putanjaSlika = $sportista[0]->slika;
+        $dirSlike = public_path('images/');
+
+        if ($request->hasFile('slika') && $request->file('slika')->isValid()) {
+            $fajl = $request->file('slika');
+            $ext = strtolower($fajl->getClientOriginalExtension());
+            $novoIme2 = time() . "_" . bin2hex(random_bytes(4)) . "." . $ext;
+            $fajl->move($dirSlike, $novoIme2);
+            $putanjaSlika = "./images/" . $novoIme2;
+        }
+
+        DB::update("UPDATE sportisti SET ime=?, uloga=?, info=?, slika=? WHERE id=?", [$novoIme, $novaUloga, $noviInfo, $putanjaSlika, $id]);
+        DB::insert("INSERT IGNORE INTO pozicije (sport_id, naziv) VALUES (?, ?)", [$sportId, $novaUloga]);
+
+        return response()->json(["poruka" => "Podaci o sportisti su uspješno izmijenjeni!"], 200, [], JSON_UNESCAPED_UNICODE);
     }
 }

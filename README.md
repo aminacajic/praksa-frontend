@@ -1,101 +1,101 @@
-# BH Sport – baza sportista Bosne i Hercegovine
+# BH Sport – Baza sportista Bosne i Hercegovine (Laravel Verzija)
 
-Web aplikacija za prikaz sportova i sportista Bosne i Hercegovine, sa administratorskim panelom za unos i uređivanje podataka. Izrađena u React-u (Vite) na frontendu i PHP + MySQL (PDO) na backendu.
+Web aplikacija za prikaz sportova i sportista Bosne i Hercegovine, sa administratorskim panelom za unos i uređivanje podataka. Izrađena u **React-u (Vite)** na frontendu i **Laravel Framework-u** na backendu, organizovana prema modernoj **MVC arhitekturi**.
 
-Ovo je faza projekta frontend+backend (Week 1 + Week 2 + Week 3). Podaci o sportovima i sportistima se sada trajno čuvaju u MySQL bazi podataka, a sve izmjene u Admin panelu (dodaj / uredi / obriši) se šalju na PHP backend i ostaju sačuvane nakon ponovnog učitavanja stranice.
-
-## Eksterni API
-
-- [DummyJSON](https://dummyjson.com/) – za stranicu Vijesti (sportski artikli)
-
-## Funkcionalnosti
-
-- Pregled svih sportova, sa pretragom
-- Pregled detalja sporta - galerija slika, lista sportista sa pretragom
-- Pregled detalja sportiste – biografija i najveći uspjesi
-- Pregled vijesti – dohvat artikala sa eksternog API-ja (Fetch API)
-- Admin panel:
-  - dodavanje / uređivanje sporta (naziv, opis, savez, slika, galerija, pozicije)
-  - dodavanje / uređivanje sportiste (ime, pozicija/uloga, slika, info), uz mogućnost dodavanja nove pozicije direktno iz forme
-  - pregled, pretraga i brisanje sportova/sportista
-  - upload i trajno čuvanje slika na serveru (`backend/images`)
-
-## Tehnologije
-
-- **Frontend:** React (Vite), JavaScript, CSS
-- **Backend:** PHP (PDO), REST-like endpointi koji vraćaju JSON
-- **Baza podataka:** MySQL (`praksa_sportovi`)
-
-## Baza podataka
-
-Baza `praksa_sportovi` sadrži sljedeće tabele:
-
-- **sportovi** – `id, naziv, opis, savez, slika`
-- **galerija** – `id, sport_id, slika, redoslijed` (FK na `sportovi`, `ON DELETE CASCADE`)
-- **pozicije** – `id, sport_id, naziv` (FK na `sportovi`, `ON DELETE CASCADE`, jedinstvena kombinacija sport_id + naziv)
-- **sportisti** – `id, sport_id, ime, uloga, info, slika` (FK na `sportovi`, `ON DELETE CASCADE`)
-
-Baza i tabele se kreiraju pokretanjem `backend/database.sql`. Skripta se može pokrenuti više puta bez dupliranja podataka, a ako se u nju doda nova tabela, ponovnim pokretanjem se kreira samo ta nova tabela dok postojeći podaci ostaju netaknuti.
+Ovo je unaprijeđena faza projekta (**Week 4**) gdje je stari čisti PHP kod u potpunosti zamijenjen Laravel frameworkom, uveden je **Eloquent ORM** za upravljanje bazom podataka, a struktura baze se kontroliše kroz **Migracije** i **Seeders** (Sijače podataka).
 
 ---
 
-## Pokretanje projekta
+## Funkcionalnosti
 
-### 1. korak: Backend (PHP + XAMPP)
+* **Pregled svih sportova**, sa pretragom i filtriranjem.
+* **Pregled detalja sporta** – galerija slika, lista sportista sa ugrađenom pretragom.
+* **Pregled detalja sportiste** – biografija, uloga i najveći uspjesi.
+* **Pregled vijesti** – dohvat eksternih sportskih artikala koristeći **DummyJSON API** (Fetch API).
+* **Admin panel (Kompletan CRUD modul):**
+    * Dodavanje i uređivanje sporta (naziv, opis, savez, glavna slika, galerija, pozicije).
+    * Dodavanje i uređivanje sportiste (ime, pozicija/uloga, slika, info), uz mogućnost automatskog generisanja nove pozicije direktno iz forme.
+    * Pregled, pretraga i kaskadno brisanje sportova i sportista.
+    * Upload i trajno čuvanje slika na serveru unutar `public/images/` direktorija.
 
-1. Pokrenite lokalni server **XAMPP** i ugasite sistemski MySQL ako pravi konflikt na portu `3306` (na Macu komandom `sudo pkill -x mysqld`).
-2. Uključite **Apache Web Server** i **MySQL Database** unutar XAMPP kontrolne table.
-3. Postavite cijeli `backend` folder unutar serverskog `htdocs` direktorija na sljedeću putanju:
-   - **Mac:** `/Applications/XAMPP/xamppfiles/htdocs/praksa/backend/`
-   - **Windows:** `C:\xampp\htdocs\praksa\backend\`
+---
 
-### 2. korak: Kreiranje i uvoz baze podataka
+## Tehnologije
 
-Najbrži i najsigurniji način za uvoz baze na macOS-u je direktno kroz ugrađeni VS Code terminal:
+* **Frontend:** React (Vite), JavaScript, CSS
+* **Backend:** Laravel Framework (Rute, Kontroleri, Eloquent ORM, Blade predlošci)
+* **Baza podataka:** MySQL (`laravel_sportovi`)
 
-1. Otvorite projektni folder u **VS Code**.
-2. Otvorite novi terminal u VS Code (`Terminal → New Terminal`).
-3. Ako baza pod nazivom `praksa_sportovi` još ne postoji, kreirajte je pokretanjem komande:
+---
 
-   ```bash
-   /Applications/XAMPP/xamppfiles/bin/mysqladmin -u root create praksa_sportovi
-   ```
+## Arhitektura Baze Podataka (Eloquent Modeli)
 
-4. Uvezite tabele i početne (seed) podatke iz `database.sql` komandom:
+Struktura baze podataka je programski definisana kroz Laravel migracije i mapirana kroz sljedeće **Eloquent modele** unutar `app/Models/` foldera:
 
-   ```bash
-   /Applications/XAMPP/xamppfiles/bin/mysql -u root praksa_sportovi < backend/database.sql
-   ```
+* **`Sport`** (tabela `sportovi`) – id, naziv, opis, savez, slika, timestamps.
+    * *Relacije:* `hasMany(Galerija)`, `hasMany(Pozicija)`, `hasMany(Sportista)`.
+* **`Galerija`** (tabela `galerija`) – id, sport_id, slika, redoslijed, timestamps.
+    * *Relacije:* `belongsTo(Sport)`.
+* **`Pozicija`** (tabela `pozicije`) – id, sport_id, naziv, timestamps (Unique: `sport_id` + `naziv`).
+    * *Relacije:* `belongsTo(Sport)`.
+* **`Sportista`** (tabela `sportisti`) – id, sport_id, ime, uloga, info, slika, timestamps.
+    * *Relacije:* `belongsTo(Sport)`.
 
-**Testiranje backenda**
+> **Napomena o kaskadnom brisanju:** Svi strani ključevi (`sport_id`) u migracijama su definisani sa `.onDelete('cascade')`. Brisanjem sporta, Laravel i MySQL automatski brišu sve povezane slike u galeriji, pozicije i sportiste.
 
-Da biste provjerili da li backend uspješno komunicira sa bazom, otvorite sljedeći URL u browseru:
+---
 
-```
-http://localhost/praksa/backend/get_sportovi.php
-```
+## Pokretanje Projekta
 
-Ako server vrati podatke o sportovima u čitljivom JSON formatu, backend je uspješno konfigurisan.
+### 1. Korak: Konfiguracija Laravel Backenda (`.env`)
 
-### 3. korak: Frontend (React + Vite)
+1.  Pokrenite **XAMPP** (Apache i MySQL server).
+2.  Uđite u svoj **phpMyAdmin** i kreirajte potpuno praznu bazu podataka pod nazivom: **`laravel_sportovi`**.
+3.  U korijenu Laravel projekta otvorite **`.env`** fajl i podesite konekciju sa bazom:
 
-Otvorite poseban terminal za frontend folder i pokrenite sljedeće komande:
+```env
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=laravel_sportovi
+DB_USERNAME=root
+DB_PASSWORD=
+
+# Tokom prve migracije, session driver držite na 'file'
+SESSION_DRIVER=file
+
+## 2. Korak: Pokretanje migracija i punjenje baze podataka (Seeding)
+
+Laravel omogućava da jednim klikom izgradite kompletnu strukturu i napunite je početnim podacima. Otvorite terminal u korijenu Laravel projekta i pokrenite:
 
 ```bash
-cd frontend
-npm install
-npm run dev
+# Pokretanje migracija i ubacivanje fabričkih seed podataka
+php artisan migrate --seed
 ```
 
-Aplikacija će se pokrenuti lokalno na adresi `http://localhost:5173` i automatski će slati API zahtjeve prema PHP backendu na `http://localhost/praksa/backend/`.
-
-**Produkcijski build frontenda**
+ **Korisna naredba za resetovanje:** Ukoliko u bilo kom trenutku želite obrisati sve, ponovo kreirati tabele od nule i ubaciti svježe početne podatke, pokrenite:
 
 ```bash
-cd frontend
-npm run build
+php artisan migrate:fresh --seed
 ```
 
-## Napomena o rukovanju podacima
+Nakon uspješne migracije, u `.env` fajlu možete vratiti driver za sesije na bazu podataka:
 
-Slike koje se uploaduju kroz Admin formu (za sportove i sportiste) šalju se na backend i trajno se snimaju u direktorij `backend/images`, dok se njihove relativne putanje upisuju u bazu podataka. Zahvaljujući postavljenim stranim ključevima (FOREIGN KEY), brisanjem sporta iz baze se automatski i kaskadno brišu svi povezani unosi iz tabela `galerija`, `pozicije` i `sportisti`.
+```
+SESSION_DRIVER=database
+```
+
+---
+
+## 3. Korak: Pokretanje Backend Servera
+
+Da biste pokrenuli Laravelov lokalni razvojni server, izvršite:
+
+```bash
+php artisan serve
+```
+
+Backend će biti dostupan na adresi: `http://127.0.0.1:8000` ili `http://localhost:8000`.
+
+* **Testiranje API-ja:** Da provjerite radi li sve, otvorite `http://localhost:8000/api/sportovi` u browseru. Ako dobijete čist JSON ispis sa sportovima, backend je 100% ispravan.
+
