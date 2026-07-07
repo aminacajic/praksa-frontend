@@ -8,6 +8,8 @@ use App\Models\Sport;
 use App\Models\Sportista;
 use App\Models\Pozicija;
 use App\Models\Galerija;
+use App\Http\Requests\StoreSportRequest;
+use App\Http\Requests\UpdateSportRequest;
 
 class SportController extends Controller
 {
@@ -89,16 +91,14 @@ class SportController extends Controller
         return response()->json(["poruka" => "Sport nije pronađen u bazi."], 404, [], JSON_UNESCAPED_UNICODE);
     }
 
-    public function store(Request $request)
+    // 2. mijenjamo Request sa StoreSportRequest
+    public function store(StoreSportRequest $request)
     {
-        $naziv = trim($request->input('naziv', ''));
+        // Podaci su sad provjereni prije ove linije
+        $naziv = trim($request->input('naziv'));
         $opis = trim($request->input('opis', ''));
         $savez = trim($request->input('savez', ''));
         $pozicije = json_decode($request->input('pozicije', '[]'), true);
-
-        if ($naziv === "") {
-            return response()->json(["poruka" => "Naziv sporta je obavezan!"], 400);
-        }
 
         $dirSlike = public_path('images/');
         if (!is_dir($dirSlike)) {
@@ -161,21 +161,18 @@ class SportController extends Controller
         }
     }
 
-    public function update(Request $request, int $id)
+    // mijenjamo Request s UpdateSportRequest
+    public function update(UpdateSportRequest $request, int $id)
     {
-        $naziv    = trim($request->input('naziv', ''));
-        $opis     = trim($request->input('opis', ''));
-        $savez    = trim($request->input('savez', ''));
-        $pozicije = json_decode($request->input('pozicije', '[]'), true);
-
-        if ($naziv === "") {
-            return response()->json(["poruka" => "Naziv je obavezan."], 400);
-        }
-
         $sport = Sport::find($id);
         if (!$sport) {
             return response()->json(["poruka" => "Sport nije pronađen."], 404);
         }
+
+        $naziv    = trim($request->input('naziv', $sport->naziv));
+        $opis     = trim($request->input('opis', $sport->opis));
+        $savez    = trim($request->input('savez', $sport->savez));
+        $pozicije = json_decode($request->input('pozicije', '[]'), true);
 
         $putanjaGl = $sport->slika;
         $dirSlike  = public_path('images/');
@@ -232,21 +229,19 @@ class SportController extends Controller
         }
     }
 
+    // inline validacija 
     public function storeSportista(Request $request)
     {
-        $sportId = (int) $request->input('sportId', 0);
-        $ime     = trim($request->input('ime', ''));
-        $uloga   = trim($request->input('uloga', ''));
-        $info    = trim($request->input('info', ''));
+        $request->validate([
+            'sportId' => 'required|integer|exists:sportovi,id',
+            'ime'     => 'required|string|min:2|max:255',
+            'uloga'   => 'required|string|min:2|max:255',
+            'info'    => 'nullable|string',
+            'slika'   => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048'
+        ]);
 
-        if ($sportId <= 0 || $ime === "" || $uloga === "") {
-            return response()->json(["poruka" => "sportId, ime i uloga su obavezni!"], 400);
-        }
-
-        $sport = Sport::find($sportId);
-        if (!$sport) {
-            return response()->json(["poruka" => "Sport sa ID-em $sportId nije pronađen."], 404);
-        }
+        $sportId = (int) $request->input('sportId');
+        $sport   = Sport::find($sportId);
 
         $dirSlike = public_path('images/');
         $putanjaSlika = "./images/placeholder.png";
@@ -260,28 +255,29 @@ class SportController extends Controller
         }
 
         $sportista = $sport->sportisti()->create([
-            'ime' => $ime,
-            'uloga' => $uloga,
-            'info' => $info,
+            'ime'   => trim($request->input('ime')),
+            'uloga' => trim($request->input('uloga')),
+            'info'  => trim($request->input('info', '')),
             'slika' => $putanjaSlika
         ]);
 
-        $sport->pozicije()->firstOrCreate(['naziv' => $uloga]);
+        $sport->pozicije()->firstOrCreate(['naziv' => trim($request->input('uloga'))]);
 
         return response()->json(["poruka" => "Sportista uspješno dodan!", "id" => (int)$sportista->id], 200, [], JSON_UNESCAPED_UNICODE);
     }
 
+    // inline val
     public function updateSportista(Request $request, int $id)
     {
-        $sportId   = (int) $request->input('sportId', 0);
-        $imeInput  = trim($request->input('ime', ''));
-        $novaUloga = trim($request->input('uloga', ''));
-        $noviInfo  = trim($request->input('info', ''));
+        $request->validate([
+            'sportId' => 'required|integer|exists:sportovi,id',
+            'ime'     => 'required|string|min:2|max:255',
+            'uloga'   => 'required|string|min:2|max:255',
+            'info'    => 'nullable|string',
+            'slika'   => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048'
+        ]);
 
-        if ($sportId <= 0 || $imeInput === "" || $novaUloga === "") {
-            return response()->json(["poruka" => "sportId, ime i uloga su obavezni!"], 400);
-        }
-
+        $sportId   = (int) $request->input('sportId');
         $sportista = Sportista::where('id', $id)->where('sport_id', $sportId)->first();
         if (!$sportista) {
             return response()->json(["poruka" => "Sportista nije pronađen u ovom sportu."], 404);
@@ -299,17 +295,16 @@ class SportController extends Controller
         }
 
         $sportista->update([
-            'ime' => $imeInput,
-            'uloga' => $novaUloga,
-            'info' => $noviInfo,
+            'ime'   => trim($request->input('ime')),
+            'uloga' => trim($request->input('uloga')),
+            'info'  => trim($request->input('info', '')),
             'slika' => $putanjaSlika
         ]);
 
-        $sportista->sport->pozicije()->firstOrCreate(['naziv' => $novaUloga]);
+        $sportista->sport->pozicije()->firstOrCreate(['naziv' => trim($request->input('uloga'))]);
 
         return response()->json(["poruka" => "Podaci o sportisti su uspješno izmijenjeni!"], 200, [], JSON_UNESCAPED_UNICODE);
     }
-
 
     public function destroySportista(int $id)
     {
