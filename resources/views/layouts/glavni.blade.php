@@ -49,21 +49,13 @@
 
 <body>
 
-    <header>
-        <nav>
-            <a href="/">Početna</a>
-            <a href="/o-nama">O nama</a>
-            <a href="/kontakt">Kontakt</a>
-        </nav>
-    </header>
+    @include('partials.navigacija')
 
     <main>
         @yield('sadrzaj')
     </main>
 
-    <footer>
-        <p>&copy; {{ date('Y') }} BH Sport, Bosna i Hercegovina. Sva prava zadržana.</p>
-    </footer>
+    @include('partials.footer')
 
 </body>
 
