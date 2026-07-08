@@ -95,7 +95,7 @@ Da biste pokrenuli Laravelov lokalni razvojni server, izvršite:
 php artisan serve
 ```
 
-Backend će biti dostupan na adresi: `http://127.0.0.1:8000` ili `http://localhost:8000`.
+Backend će biti dostupan na adresi: `http://127.0.0.1:8003/` ili `http://localhost:8003`.
 
-* **Testiranje API-ja:** Da provjerite radi li sve, otvorite `http://localhost:8000/api/sportovi` u browseru. Ako dobijete čist JSON ispis sa sportovima, backend je 100% ispravan.
+* **Testiranje API-ja:** Da provjerite radi li sve, otvorite `http://localhost:8003/api/sportovi` u browseru. Ako dobijete čist JSON ispis sa sportovima, backend je 100% ispravan.
 
