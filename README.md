@@ -1,101 +1,129 @@
-# BH Sport – Baza sportista Bosne i Hercegovine (Laravel Verzija)
+# BH Sport – Baza sportista Bosne i Hercegovine (Laravel + React Verzija)
 
-Web aplikacija za prikaz sportova i sportista Bosne i Hercegovine, sa administratorskim panelom za unos i uređivanje podataka. Izrađena u **React-u (Vite)** na frontendu i **Laravel Framework-u** na backendu, organizovana prema modernoj **MVC arhitekturi**.
-
-Ovo je unaprijeđena faza projekta (**Week 4**) gdje je stari čisti PHP kod u potpunosti zamijenjen Laravel frameworkom, uveden je **Eloquent ORM** za upravljanje bazom podataka, a struktura baze se kontroliše kroz **Migracije** i **Seeders** (Sijače podataka).
+Web aplikacija za prikaz sportova i sportista Bosne i Hercegovine, sa naprednim administratorskim panelom za upravljanje podacima. Sistem je u potpunosti refaktorisan (Week 4) – stari proceduralni PHP kod zamijenjen je **Laravel Frameworkom** organizovanim prema **MVC arhitekturi**, dok je frontend realizovan u **Reactu (Vite)**.
 
 ---
 
-## Funkcionalnosti
+## Novo u ovoj verziji Week 4 
 
-* **Pregled svih sportova**, sa pretragom i filtriranjem.
-* **Pregled detalja sporta** – galerija slika, lista sportista sa ugrađenom pretragom.
-* **Pregled detalja sportiste** – biografija, uloga i najveći uspjesi.
-* **Pregled vijesti** – dohvat eksternih sportskih artikala koristeći **DummyJSON API** (Fetch API).
-* **Admin panel (Kompletan CRUD modul):**
-    * Dodavanje i uređivanje sporta (naziv, opis, savez, glavna slika, galerija, pozicije).
-    * Dodavanje i uređivanje sportiste (ime, pozicija/uloga, slika, info), uz mogućnost automatskog generisanja nove pozicije direktno iz forme.
-    * Pregled, pretraga i kaskadno brisanje sportova i sportista.
-    * Upload i trajno čuvanje slika na serveru unutar `public/images/` direktorija.
+* **Laravel Sanctum autentifikacija:** Implementiran kompletan sistem prijave (Login) i odjave (Logout) zasnovan na API tokenima.
+* **Autorizacija i uloge (Roles):** Korisnici su podijeljeni na uloge `admin` i `user`.
+  * `user` ima pristup javnim dijelovima aplikacije (Početna, Sportovi, Vijesti).
+  * `admin` ima ekskluzivan pristup kompletnom CRUD administratorskom panelu.
+* **Zaštićene rute (Protected & Admin Routes):** Frontend dinamički sakriva Admin sekciju iz navigacije za obične korisnike i programski blokira direktne URL pokušaje pristupa stranici `/admin` ako korisnik nema administratorska prava.
+* **Eloquent ORM & Migracije:** Struktura baze podataka i početni podaci kontrolišu se kroz Laravel migracije i sijače podataka (Seeders).
 
 ---
 
 ## Tehnologije
 
-* **Frontend:** React (Vite), JavaScript, CSS
-* **Backend:** Laravel Framework (Rute, Kontroleri, Eloquent ORM, Blade predlošci)
-* **Baza podataka:** MySQL (`laravel_sportovi`)
+* **Frontend:** React (Vite), JavaScript, CSS3 
+* **Backend:** Laravel Framework
+* **Baza podataka:** MySQL
 
 ---
 
-## Arhitektura Baze Podataka (Eloquent Modeli)
+#### Eksterni API
 
-Struktura baze podataka je programski definisana kroz Laravel migracije i mapirana kroz sljedeće **Eloquent modele** unutar `app/Models/` foldera:
+* [DummyJSON](https://dummyjson.com/) – za stranicu Vijesti (sportski artikli)
 
-* **`Sport`** (tabela `sportovi`) – id, naziv, opis, savez, slika, timestamps.
-    * *Relacije:* `hasMany(Galerija)`, `hasMany(Pozicija)`, `hasMany(Sportista)`.
-* **`Galerija`** (tabela `galerija`) – id, sport_id, slika, redoslijed, timestamps.
-    * *Relacije:* `belongsTo(Sport)`.
-* **`Pozicija`** (tabela `pozicije`) – id, sport_id, naziv, timestamps (Unique: `sport_id` + `naziv`).
-    * *Relacije:* `belongsTo(Sport)`.
-* **`Sportista`** (tabela `sportisti`) – id, sport_id, ime, uloga, info, slika, timestamps.
-    * *Relacije:* `belongsTo(Sport)`.
+#### Funkcionalnosti
 
-> **Napomena o kaskadnom brisanju:** Svi strani ključevi (`sport_id`) u migracijama su definisani sa `.onDelete('cascade')`. Brisanjem sporta, Laravel i MySQL automatski brišu sve povezane slike u galeriji, pozicije i sportiste.
+* Pregled svih sportova, sa pretragom
+* Pregled detalja sporta – galerija slika, lista sportista sa pretragom
+* Pregled detalja sportiste – biografija i najveći uspjesi
+* Pregled vijesti – dohvat artikala sa eksternog API-ja (Fetch API)
+* Admin panel:
+  * dodavanje / uređivanje sporta (naziv, opis, savez, slika, galerija, pozicije)
+  * dodavanje / uređivanje sportiste (ime, pozicija/uloga, slika, info), uz mogućnost dodavanja nove pozicije direktno iz forme
+  * pregled, pretraga i brisanje sportova/sportista
+  * upload i trajno čuvanje slika na serveru (`backend/images`)
 
 ---
 
-## Pokretanje Projekta
+## Struktura baze podataka (Eloquent Modeli)
 
-### 1. Korak: Konfiguracija Laravel Backenda (`.env`)
+Struktura baze podataka je programski definisana kroz Laravel migracije i mapirana kroz sljedeće Eloquent modele unutar `app/Models/` foldera:
 
-1.  Pokrenite **XAMPP** (Apache i MySQL server).
-2.  Uđite u svoj **phpMyAdmin** i kreirajte potpuno praznu bazu podataka pod nazivom: **`laravel_sportovi`**.
-3.  U korijenu Laravel projekta otvorite **`.env`** fajl i podesite konekciju sa bazom:
+* **User** (tabela `users`) – Autentifikacija, uloge (`admin` / `user`).
+* **Sport** (tabela `sportovi`) – id, naziv, opis, savez, slika. Relacije: `hasMany(Galerija)`, `hasMany(Pozicija)`, `hasMany(Sportista)`.
+* **Galerija** (tabela `galerija`) – Slike za galeriju sporta. Relacija: `belongsTo(Sport)`.
+* **Pozicija** (tabela `pozicije`) – Pozicije u sportu (Unique: `sport_id` + `naziv`). Relacija: `belongsTo(Sport)`.
+* **Sportista** (tabela `sportisti`) – id, ime, uloga, info, slika. Relacija: `belongsTo(Sport)`.
 
-```env
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=laravel_sportovi
-DB_USERNAME=root
-DB_PASSWORD=
+> **Napomena o kaskadnom brisanju:** Svi strani ključevi (`sport_id`) u migracijama koriste `.onDelete('cascade')`. Brisanjem sporta, sistem automatski briše sve povezane slike u galeriji, pozicije i sportiste iz baze.
 
-# Tokom prve migracije, session driver držite na 'file'
-SESSION_DRIVER=file
+---
 
-## 2. Korak: Pokretanje migracija i punjenje baze podataka (Seeding)
+## Pokretanje projekta
 
-Laravel omogućava da jednim klikom izgradite kompletnu strukturu i napunite je početnim podacima. Otvorite terminal u korijenu Laravel projekta i pokrenite:
+### 1. Korak: Konfiguracija Laravel Backenda
+
+1. Pokrenite **XAMPP** (Apache i MySQL server).
+2. Uđite u svoj phpMyAdmin i kreirajte potpuno praznu bazu podataka pod nazivom: `laravel_sportovi`.
+3. U korijenu Laravel projekta otvorite `.env` fajl i podesite konekciju sa bazom:
+
+    ```env
+    DB_CONNECTION=mysql
+    DB_HOST=127.0.0.1
+    DB_PORT=3306
+    DB_DATABASE=laravel_sportovi
+    DB_USERNAME=root
+    DB_PASSWORD=
+
+    SESSION_DRIVER=file
+    ```
+
+### 2. Korak: Pokretanje migracija i seeding baze
+
+Otvorite terminal u korijenu Laravel projekta i pokrenite komandu za automatsku izgradnju tabela i punjenje početnim podacima (uključujući testne korisnike):
 
 ```bash
-# Pokretanje migracija i ubacivanje fabričkih seed podataka
 php artisan migrate --seed
 ```
 
- **Korisna naredba za resetovanje:** Ukoliko u bilo kom trenutku želite obrisati sve, ponovo kreirati tabele od nule i ubaciti svježe početne podatke, pokrenite:
+Za resetovanje baze u bilo kom trenutku koristite:
 
 ```bash
 php artisan migrate:fresh --seed
 ```
 
-Nakon uspješne migracije, u `.env` fajlu možete vratiti driver za sesije na bazu podataka:
+Nakon prve migracije, u `.env` fajlu vratite driver za sesije na bazu podataka:
 
-```
+```env
 SESSION_DRIVER=database
 ```
 
----
-
-## 3. Korak: Pokretanje Backend Servera
-
-Da biste pokrenuli Laravelov lokalni razvojni server, izvršite:
+### 3. Korak: Pokretanje Backend servera
 
 ```bash
 php artisan serve
 ```
 
-Backend će biti dostupan na adresi: `http://127.0.0.1:8003/` ili `http://localhost:8003`.
+Backend će biti dostupan na adresi: `http://127.0.0.1:8003/`.
 
-* **Testiranje API-ja:** Da provjerite radi li sve, otvorite `http://localhost:8003/api/sportovi` u browseru. Ako dobijete čist JSON ispis sa sportovima, backend je 100% ispravan.
+Testiranje API-ja: Otvorite `http://127.0.0.1:8003/api/sportovi` da provjerite ispravnost JSON ispisa.
 
+### 4. Korak: Pokretanje Frontenda (React + Vite)
+
+Otvorite poseban terminal za frontend folder i pokrenite:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Aplikacija će se pokrenuti na adresi `http://localhost:5173`.
+
+---
+
+## Testni podaci za prijavu (Credentials)
+
+Za potrebe testiranja aplikacije i evaluacije mentora, u bazu su kroz Seeder ubačena dva profila korisnika:
+
+| Uloga (Role) | Email Adresa | Lozinka | Pristup Admin Panelu |
+|---|---|---|---|
+| Administrator | admin@sport.ba | admin123 | DA (Puni CRUD pristup) |
+| Obični Korisnik | user@sport.ba | user123 | NE (Skriveno iz menija i blokirano) |
+```
