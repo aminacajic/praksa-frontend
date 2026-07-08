@@ -88,11 +88,16 @@ export default function AdminFormaSportista({ sportovi, sportistaZaIzmjenu, onSa
             <option value="" disabled>
               {odabraniSportId ? "Izaberi poziciju..." : "Prvo izaberite sport..."}
             </option>
-            {pozicije.map((p) => (
-              <option key={p} value={p}>
-                {p}
-              </option>
-            ))}
+            
+            {pozicije.map((p) => {
+              const vrijednostPozicije = typeof p === 'object' ? p.naziv : p;
+              const kljucPozicije = typeof p === 'object' ? p.id : p;
+              return (
+                <option key={kljucPozicije} value={vrijednostPozicije}>
+                  {vrijednostPozicije}
+                </option>
+              );
+            })}
             <option value={NOVA_POZICIJA_VRIJEDNOST}>+ Dodaj novu poziciju</option>
           </select>
         </FormGroup>
