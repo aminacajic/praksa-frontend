@@ -40,7 +40,7 @@ export function useSportoviData() {
 
   const izvrsiPretragu = (pojam) => {
     setUcitavanje(true);
-    fetch(`${API_URL}/api/sportovi/pretraga?pojam=${encodeURIComponent(pojam)}`) // Nova Laravel ruta
+    fetch(`${API_URL}/api/sportovi/pretraga?pojam=${encodeURIComponent(pojam)}`) 
       .then((res) => {
         if (!res.ok) throw new Error("Greška prilikom pretrage na serveru.");
         return res.json();
@@ -67,6 +67,7 @@ export function useSportoviData() {
   }, []);
 
   function sacuvajSport(podaciSporta, isEdit = false) {
+    const token = localStorage.getItem("auth_token");
     const formData = new FormData();
     
     formData.append("naziv", podaciSporta.naziv);
@@ -88,13 +89,16 @@ export function useSportoviData() {
       ? `${API_URL}/api/sportovi/${podaciSporta.id}` 
       : `${API_URL}/api/sportovi`;
 
-   
     if (isEdit) {
       formData.append("_method", "PUT");
     }
 
     fetch(url, {
       method: "POST",
+      headers: {
+        "Accept": "application/json", 
+        "Authorization": `Bearer ${token}` 
+      },
       body: formData,
     })
       .then(async (res) => {
@@ -116,9 +120,15 @@ export function useSportoviData() {
 
   function obrisiSport(sportId) {
     if (!window.confirm("Da li ste sigurni da želite obrisati cijeli ovaj sport i sve njegove sportiste?")) return;
+    
+    const token = localStorage.getItem("auth_token"); 
 
     fetch(`${API_URL}/api/sportovi/${sportId}`, {
-      method: "DELETE", 
+      method: "DELETE",
+      headers: {
+        "Accept": "application/json",
+        "Authorization": `Bearer ${token}` 
+      }
     })
       .then((res) => {
         if (!res.ok) throw new Error("Greška na serveru prilikom brisanja sporta.");
@@ -133,6 +143,7 @@ export function useSportoviData() {
 
   function sacuvajSportistu(sportId, podaciSportiste, sportistaIdZaIzmjenu) {
     const isEdit = !!sportistaIdZaIzmjenu;
+    const token = localStorage.getItem("auth_token"); 
     const formData = new FormData();
     
     formData.append("sportId", sportId);
@@ -154,6 +165,10 @@ export function useSportoviData() {
 
     fetch(url, { 
       method: "POST", 
+      headers: {
+        "Accept": "application/json", 
+        "Authorization": `Bearer ${token}` 
+      },
       body: formData 
     })
       .then(async (res) => {
@@ -175,9 +190,15 @@ export function useSportoviData() {
 
   function obrisiSportistu(sportistaId, ime) {
     if (!window.confirm(`Da li ste sigurni da želite obrisati sportistu ${ime}?`)) return;
+    
+    const token = localStorage.getItem("auth_token"); 
 
     fetch(`${API_URL}/api/sportisti/${sportistaId}`, {
       method: "DELETE", 
+      headers: {
+        "Accept": "application/json", 
+        "Authorization": `Bearer ${token}` 
+      }
     })
       .then((res) => {
         if (!res.ok) throw new Error("Greška na serveru prilikom brisanja sportiste.");

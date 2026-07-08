@@ -10,6 +10,7 @@ use App\Models\Pozicija;
 use App\Models\Galerija;
 use App\Http\Requests\StoreSportRequest;
 use App\Http\Requests\UpdateSportRequest;
+use Illuminate\Support\Facades\Auth;
 
 class SportController extends Controller
 {
@@ -81,6 +82,9 @@ class SportController extends Controller
 
     public function destroy(int $id)
     {
+        if (Auth::user()->role !== 'admin') {
+            return response()->json(['message' => 'Nemate ovlaštenje za ovu akciju.'], 403);
+        }
         $sport = Sport::find($id);
 
         if ($sport) {
@@ -91,9 +95,13 @@ class SportController extends Controller
         return response()->json(["poruka" => "Sport nije pronađen u bazi."], 404, [], JSON_UNESCAPED_UNICODE);
     }
 
-    // 2. mijenjamo Request sa StoreSportRequest
+    // mijenjamo Request sa StoreSportRequest
     public function store(StoreSportRequest $request)
     {
+
+        if (Auth::user()->role !== 'admin') {
+            return response()->json(['message' => 'Nemate ovlaštenje za ovu akciju.'], 403);
+        }
         // Podaci su sad provjereni prije ove linije
         $naziv = trim($request->input('naziv'));
         $opis = trim($request->input('opis', ''));
@@ -164,6 +172,9 @@ class SportController extends Controller
     // mijenjamo Request s UpdateSportRequest
     public function update(UpdateSportRequest $request, int $id)
     {
+        if (Auth::user()->role !== 'admin') {
+            return response()->json(['message' => 'Nemate ovlaštenje za ovu akciju.'], 403);
+        }
         $sport = Sport::find($id);
         if (!$sport) {
             return response()->json(["poruka" => "Sport nije pronađen."], 404);
@@ -232,6 +243,9 @@ class SportController extends Controller
     // inline validacija 
     public function storeSportista(Request $request)
     {
+        if (Auth::user()->role !== 'admin') {
+            return response()->json(['message' => 'Nemate ovlaštenje za ovu akciju.'], 403);
+        }
         $request->validate([
             'sportId' => 'required|integer|exists:sportovi,id',
             'ime'     => 'required|string|min:2|max:255',
@@ -269,6 +283,9 @@ class SportController extends Controller
     // inline val
     public function updateSportista(Request $request, int $id)
     {
+        if (Auth::user()->role !== 'admin') {
+            return response()->json(['message' => 'Nemate ovlaštenje za ovu akciju.'], 403);
+        }
         $request->validate([
             'sportId' => 'required|integer|exists:sportovi,id',
             'ime'     => 'required|string|min:2|max:255',
@@ -308,6 +325,9 @@ class SportController extends Controller
 
     public function destroySportista(int $id)
     {
+        if (Auth::user()->role !== 'admin') {
+            return response()->json(['message' => 'Nemate ovlaštenje za ovu akciju.'], 403);
+        }
         $sportista = Sportista::find($id);
 
         if ($sportista) {
