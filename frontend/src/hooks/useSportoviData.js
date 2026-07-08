@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 
-const API_URL = "http://localhost/praksa/backend";
+const API_URL = "http://127.0.0.1:8003"; 
 
 export function useSportoviData() {
   const [sportovi, setSportovi] = useState([]);
@@ -9,17 +9,15 @@ export function useSportoviData() {
 
   const popraviPutanju = (putanja) => {
     if (!putanja || putanja.startsWith("http")) return putanja;
-    const cistaPutanja = putanja.startsWith(".")
-      ? putanja.substring(1)
-      : putanja.startsWith("/") ? putanja : "/" + putanja;
-    return `${API_URL}${cistaPutanja}`;
+    const cistaPutanja = putanja.startsWith(".") ? putanja.substring(1) : putanja;
+    return `${API_URL}${cistaPutanja.startsWith("/") ? cistaPutanja : "/" + cistaPutanja}`;
   };
 
   const osvjeziPodatke = () => {
     setUcitavanje(true);
-    fetch(`${API_URL}/get_sportovi.php`)
+    fetch(`${API_URL}/api/sportovi`) 
       .then((res) => {
-        if (!res.ok) throw new Error("Greška pri učitavanju sa PHP backend-a");
+        if (!res.ok) throw new Error("Greška pri učitavanju sa Laravel backend-a");
         return res.json();
       })
       .then((data) => {
@@ -42,8 +40,7 @@ export function useSportoviData() {
 
   const izvrsiPretragu = (pojam) => {
     setUcitavanje(true);
-
-    fetch(`${API_URL}/pretrazi_sportiste.php?pojam=${encodeURIComponent(pojam)}`)
+    fetch(`${API_URL}/api/sportovi/pretraga?pojam=${encodeURIComponent(pojam)}`) // Nova Laravel ruta
       .then((res) => {
         if (!res.ok) throw new Error("Greška prilikom pretrage na serveru.");
         return res.json();
@@ -71,9 +68,7 @@ export function useSportoviData() {
 
   function sacuvajSport(podaciSporta, isEdit = false) {
     const formData = new FormData();
-    if (isEdit) {
-      formData.append("id", podaciSporta.id);
-    }
+    
     formData.append("naziv", podaciSporta.naziv);
     formData.append("opis", podaciSporta.opis);
     formData.append("savez", podaciSporta.savez);
@@ -89,16 +84,26 @@ export function useSportoviData() {
       });
     }
 
-    const skripta = isEdit ? "uredi_sport.php" : "dodaj_sport.php";
+    const url = isEdit 
+      ? `${API_URL}/api/sportovi/${podaciSporta.id}` 
+      : `${API_URL}/api/sportovi`;
 
-    fetch(`${API_URL}/${skripta}`, {
+   
+    if (isEdit) {
+      formData.append("_method", "PUT");
+    }
+
+    fetch(url, {
       method: "POST",
       body: formData,
     })
       .then(async (res) => {
         if (!res.ok) {
           const greskaSaServera = await res.json();
-          throw new Error(greskaSaServera.poruka || "Greška na serveru.");
+          const poruka = typeof greskaSaServera === 'object' 
+            ? Object.values(greskaSaServera).flat().join("\n") 
+            : greskaSaServera.poruka;
+          throw new Error(poruka || "Greška na serveru.");
         }
         return res.json();
       })
@@ -112,13 +117,11 @@ export function useSportoviData() {
   function obrisiSport(sportId) {
     if (!window.confirm("Da li ste sigurni da želite obrisati cijeli ovaj sport i sve njegove sportiste?")) return;
 
-    fetch(`${API_URL}/obrisi_sport.php`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ sportId }),
+    fetch(`${API_URL}/api/sportovi/${sportId}`, {
+      method: "DELETE", 
     })
       .then((res) => {
-        if (!res.ok) throw new Error("Greška na PHP serveru prilikom brisanja sporta.");
+        if (!res.ok) throw new Error("Greška na serveru prilikom brisanja sporta.");
         return res.json();
       })
       .then((odgovor) => {
@@ -128,50 +131,56 @@ export function useSportoviData() {
       .catch((err) => alert(err.message));
   }
 
-function sacuvajSportistu(sportId, podaciSportiste, sportistaIdZaIzmjenu) {
-  const isEdit = !!sportistaIdZaIzmjenu;
-  const formData = new FormData();
-  formData.append("sportId", sportId);
-  formData.append("ime", podaciSportiste.ime);
-  formData.append("uloga", podaciSportiste.uloga);
-  formData.append("info", podaciSportiste.info);
+  function sacuvajSportistu(sportId, podaciSportiste, sportistaIdZaIzmjenu) {
+    const isEdit = !!sportistaIdZaIzmjenu;
+    const formData = new FormData();
+    
+    formData.append("sportId", sportId);
+    formData.append("ime", podaciSportiste.ime);
+    formData.append("uloga", podaciSportiste.uloga);
+    formData.append("info", podaciSportiste.info);
 
+    if (podaciSportiste.slika) {
+      formData.append("slika", podaciSportiste.slika);
+    }
 
-  
-  if (podaciSportiste.slika) {
-    formData.append("slika", podaciSportiste.slika);
-  }
+    const url = isEdit 
+      ? `${API_URL}/api/sportisti/${sportistaIdZaIzmjenu}` 
+      : `${API_URL}/api/sportisti`;
 
-  if (!isEdit) {
-    fetch(`${API_URL}/dodaj_sportistu.php`, { method: "POST", body: formData })
+    if (isEdit) {
+      formData.append("_method", "PUT");
+    }
+
+    fetch(url, { 
+      method: "POST", 
+      body: formData 
+    })
       .then(async (res) => {
-        if (!res.ok) throw new Error((await res.json()).poruka || "Greška pri dodavanju.");
+        if (!res.ok) {
+          const greskaSaServera = await res.json();
+          const poruka = typeof greskaSaServera === 'object' 
+            ? Object.values(greskaSaServera).flat().join("\n") 
+            : greskaSaServera.poruka;
+          throw new Error(poruka || "Greška na serveru.");
+        }
         return res.json();
       })
-      .then((odgovor) => { alert(odgovor.poruka); osvjeziPodatke(); })
-      .catch((err) => alert(err.message));
-  } else {
-    formData.append("sportistaId", sportistaIdZaIzmjenu);
-    fetch(`${API_URL}/uredi_sportistu.php`, { method: "POST", body: formData })
-      .then(async (res) => {
-        if (!res.ok) throw new Error((await res.json()).poruka || "Greška pri uređivanju.");
-        return res.json();
+      .then((odgovor) => { 
+        alert(odgovor.poruka); 
+        osvjeziPodatke(); 
       })
-      .then((odgovor) => { alert(odgovor.poruka); osvjeziPodatke(); })
       .catch((err) => alert(err.message));
   }
-}
 
   function obrisiSportistu(sportistaId, ime) {
     if (!window.confirm(`Da li ste sigurni da želite obrisati sportistu ${ime}?`)) return;
 
-    fetch(`${API_URL}/obrisi_sportistu.php`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ sportistaId }),
+    fetch(`${API_URL}/api/sportisti/${sportistaId}`, {
+      method: "DELETE", 
     })
       .then((res) => {
-        if (!res.ok) throw new Error("Greška na PHP serveru prilikom brisanja.");
+        if (!res.ok) throw new Error("Greška na serveru prilikom brisanja sportiste.");
         return res.json();
       })
       .then((odgovor) => {
