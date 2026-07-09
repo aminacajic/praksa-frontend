@@ -280,25 +280,26 @@ class SportController extends Controller
         return response()->json(["poruka" => "Sportista uspješno dodan!", "id" => (int)$sportista->id], 200, [], JSON_UNESCAPED_UNICODE);
     }
 
-    // inline val
     public function updateSportista(Request $request, int $id)
     {
         if (Auth::user()->role !== 'admin') {
             return response()->json(['message' => 'Nemate ovlaštenje za ovu akciju.'], 403);
         }
+
         $request->validate([
-            'sportId' => 'required|integer|exists:sportovi,id',
-            'ime'     => 'required|string|min:2|max:255',
-            'uloga'   => 'required|string|min:2|max:255',
+            'sportId' => 'sometimes|required|integer|exists:sportovi,id',
+            'ime'     => 'sometimes|required|string|min:2|max:255',
+            'uloga'   => 'sometimes|required|string|min:2|max:255',
             'info'    => 'nullable|string',
             'slika'   => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048'
         ]);
 
-        $sportId   = (int) $request->input('sportId');
-        $sportista = Sportista::where('id', $id)->where('sport_id', $sportId)->first();
+        $sportista = Sportista::find($id);
         if (!$sportista) {
-            return response()->json(["poruka" => "Sportista nije pronađen u ovom sportu."], 404);
+            return response()->json(["poruka" => "Sportista nije pronađen."], 404);
         }
+
+        $sportId = (int) $request->input('sportId', $sportista->sport_id);
 
         $putanjaSlika = $sportista->slika;
         $dirSlike = public_path('images/');
@@ -312,13 +313,16 @@ class SportController extends Controller
         }
 
         $sportista->update([
-            'ime'   => trim($request->input('ime')),
-            'uloga' => trim($request->input('uloga')),
-            'info'  => trim($request->input('info', '')),
-            'slika' => $putanjaSlika
+            'sport_id' => $sportId,
+            'ime'      => trim($request->input('ime', $sportista->ime)),
+            'uloga'    => trim($request->input('uloga', $sportista->uloga)),
+            'info'     => trim($request->input('info', $sportista->info)),
+            'slika'    => $putanjaSlika
         ]);
 
-        $sportista->sport->pozicije()->firstOrCreate(['naziv' => trim($request->input('uloga'))]);
+        if ($request->has('uloga')) {
+            $sportista->sport->pozicije()->firstOrCreate(['naziv' => trim($request->input('uloga'))]);
+        }
 
         return response()->json(["poruka" => "Podaci o sportisti su uspješno izmijenjeni!"], 200, [], JSON_UNESCAPED_UNICODE);
     }
