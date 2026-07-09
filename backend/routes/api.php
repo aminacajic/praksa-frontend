@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\SportController;
+use App\Http\Controllers\SportistaController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 
@@ -16,7 +17,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/sportovi/{id}', [SportController::class, 'update']);
     Route::delete('/sportovi/{id}', [SportController::class, 'destroy']);
 
-    Route::post('/sportisti', [SportController::class, 'storeSportista']);
-    Route::put('/sportisti/{id}', [SportController::class, 'updateSportista']);
-    Route::delete('/sportisti/{id}', [SportController::class, 'destroySportista']);
+    Route::post('/sportisti', [SportistaController::class, 'store']);
+    Route::put('/sportisti/{id}', [SportistaController::class, 'update']);
+    Route::delete('/sportisti/{id}', [SportistaController::class, 'destroy']);
 });
